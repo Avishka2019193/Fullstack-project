@@ -15,7 +15,7 @@ const App = () => {
   const [messageType, setMessageType] = useState('success')
   const timeoutRef = useRef(null)
   const blogFormRef = useRef()
-  
+
 
   useEffect(() => {
     blogService.getAll().then((blogs) => setBlogs(blogs))
@@ -62,50 +62,50 @@ const App = () => {
     blogService.setToken(null)
     setUser(null)
   }
- 
+
 
   const addBlog = async (blogObject) => {
-  try {
-    const returnedBlog = await blogService.create(blogObject)
-    setBlogs(blogs.concat(returnedBlog))
-    blogFormRef.current.toggleVisibility()
-    notify(
-      `a new blog ${returnedBlog.title} by ${returnedBlog.author} added`
-    )
-  } catch (error) {
-    notify(error.response?.data?.error || 'failed to add blog', 'error')
+    try {
+      const returnedBlog = await blogService.create(blogObject)
+      setBlogs(blogs.concat(returnedBlog))
+      blogFormRef.current.toggleVisibility()
+      notify(
+        `a new blog ${returnedBlog.title} by ${returnedBlog.author} added`
+      )
+    } catch (error) {
+      notify(error.response?.data?.error || 'failed to add blog', 'error')
+    }
   }
-}
-const likeBlog = async (blog) => {
-  try {
-    const updatedBlog = await blogService.update(blog.id, {
-      user: blog.user?.id,
-      likes: blog.likes + 1,
-      author: blog.author,
-      title: blog.title,
-      url: blog.url,
-    })
-    setBlogs((current) =>
-      current.map((b) => (b.id === blog.id ? updatedBlog : b))
-    )
-  } catch (error) {
-    notify(error.response?.data?.error || 'failed to like blog', 'error')
+  const likeBlog = async (blog) => {
+    try {
+      const updatedBlog = await blogService.update(blog.id, {
+        user: blog.user?.id,
+        likes: blog.likes + 1,
+        author: blog.author,
+        title: blog.title,
+        url: blog.url,
+      })
+      setBlogs((current) =>
+        current.map((b) => (b.id === blog.id ? updatedBlog : b))
+      )
+    } catch (error) {
+      notify(error.response?.data?.error || 'failed to like blog', 'error')
+    }
   }
-}
-const deleteBlog = async (blog) => {
-  if (!window.confirm(`Remove blog ${blog.title} by ${blog.author}`)) {
-    return
-  }
+  const deleteBlog = async (blog) => {
+    if (!window.confirm(`Remove blog ${blog.title} by ${blog.author}`)) {
+      return
+    }
 
-  try {
-    await blogService.remove(blog.id)
-    setBlogs((current) => current.filter((b) => b.id !== blog.id))
-    notify(`blog ${blog.title} removed`)
-  } catch (error) {
-    notify(error.response?.data?.error || 'failed to remove blog', 'error')
+    try {
+      await blogService.remove(blog.id)
+      setBlogs((current) => current.filter((b) => b.id !== blog.id))
+      notify(`blog ${blog.title} removed`)
+    } catch (error) {
+      notify(error.response?.data?.error || 'failed to remove blog', 'error')
+    }
   }
-}
-const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
+  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
   if (user === null) {
     return (
       <div>
@@ -148,15 +148,15 @@ const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
         <BlogForm createBlog={addBlog} />
       </Togglable>
 
-    {sortedBlogs.map((blog) => (
-  <Blog
-    key={blog.id}
-    blog={blog}
-    likeBlog={likeBlog}
-    deleteBlog={deleteBlog}
-    user={user}
-  />
-))}
+      {sortedBlogs.map((blog) => (
+        <Blog
+          key={blog.id}
+          blog={blog}
+          likeBlog={likeBlog}
+          deleteBlog={deleteBlog}
+          user={user}
+        />
+      ))}
     </div>
   )
 }

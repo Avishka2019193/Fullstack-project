@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PropTypes from 'prop-types'
 
 const Blog = ({ blog, likeBlog, deleteBlog, user }) => {
   const [detailsVisible, setDetailsVisible] = useState(false)
@@ -37,5 +38,22 @@ const Blog = ({ blog, likeBlog, deleteBlog, user }) => {
     </div>
   )
 }
-
+Blog.propTypes = {
+  blog: PropTypes.shape({
+    id: PropTypes.string,
+    title: PropTypes.string,
+    author: PropTypes.string,
+    url: PropTypes.string,
+    likes: PropTypes.number,
+    user: PropTypes.shape({
+      username: PropTypes.string,
+      name: PropTypes.string,
+    }),
+  }).isRequired,
+  likeBlog: PropTypes.func.isRequired,
+  deleteBlog: PropTypes.func.isRequired,
+  user: PropTypes.shape({
+    username: PropTypes.string.isRequired,
+  }).isRequired,
+}
 export default Blog
