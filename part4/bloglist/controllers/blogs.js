@@ -29,6 +29,7 @@ blogsRouter.post("/", userExtractor, async (request, response) => {
   user.blogs = user.blogs.concat(savedBlog._id);
   await user.save();
 
+  await savedBlog.populate("user", { username: 1, name: 1 });
   response.status(201).json(savedBlog);
 });
 
@@ -46,6 +47,7 @@ blogsRouter.put("/:id", async (request, response) => {
   if (likes !== undefined) blog.likes = likes;
 
   const updatedBlog = await blog.save();
+  await updatedBlog.populate("user", { username: 1, name: 1 });
   response.json(updatedBlog);
 });
 

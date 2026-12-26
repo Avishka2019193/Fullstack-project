@@ -109,7 +109,7 @@ test("a new blog is linked to the user who created it", async () => {
     .send(newBlog)
     .expect(201);
 
-  assert.strictEqual(response.body.user, rootUser._id.toString());
+  assert.strictEqual(response.body.user.id, rootUser._id.toString());
 
   const user = await User.findById(rootUser._id);
   assert.ok(user.blogs.map(String).includes(response.body.id));
@@ -268,6 +268,18 @@ test("updating a blog that does not exist returns 404", async () => {
 
 test("updating with a malformed id returns 400", async () => {
   await api.put("/api/blogs/not-a-valid-id").send({ likes: 1 }).expect(400);
+});
+
+test("an updated blog still includes its creator", async () => {
+  const blogsAtStart = (await api.get("/api/blogs")).body;
+  const blogToUpdate = blogsAtStart[0];
+
+  const response = await api
+    .put(`/api/blogs/${blogToUpdate.id}`)
+    .send({ likes: blogToUpdate.likes + 1 })
+    .expect(200);
+
+  assert.strictEqual(response.body.user.username, "root");
 });
 
 after(async () => {
