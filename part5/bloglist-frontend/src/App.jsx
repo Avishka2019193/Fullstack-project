@@ -1,34 +1,41 @@
 import { useState, useEffect, useRef } from 'react'
+import {
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useMatch,
+} from 'react-router-dom'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
+import BlogList from './components/BlogList'
+import LoginForm from './components/LoginForm'
+import Navigation from './components/Navigation'
 import Notification from './components/Notification'
 import blogService from './services/blogs'
 import loginService from './services/login'
-import Togglable from './components/Togglable'
 
 const App = () => {
   const [blogs, setBlogs] = useState([])
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState(() => {
+    const loggedUserJSON = window.localStorage.getItem('loggedBlogappUser')
+    return loggedUserJSON ? JSON.parse(loggedUserJSON) : null
+  })
   const [message, setMessage] = useState(null)
   const [messageType, setMessageType] = useState('success')
   const timeoutRef = useRef(null)
-  const blogFormRef = useRef()
+  const navigate = useNavigate()
 
+  const match = useMatch('/blogs/:id')
+  const blog = match ? blogs.find((b) => b.id === match.params.id) : null
 
   useEffect(() => {
     blogService.getAll().then((blogs) => setBlogs(blogs))
   }, [])
 
   useEffect(() => {
-    const loggedUserJSON = window.localStorage.getItem('loggedBlogappUser')
-    if (loggedUserJSON) {
-      const savedUser = JSON.parse(loggedUserJSON)
-      setUser(savedUser)
-      blogService.setToken(savedUser.token)
-    }
-  }, [])
+    blogService.setToken(user ? user.token : null)
+  }, [user])
 
   const notify = (text, type = 'success') => {
     clearTimeout(timeoutRef.current)
@@ -39,43 +46,54 @@ const App = () => {
     }, 5000)
   }
 
-  const handleLogin = async (event) => {
-    event.preventDefault()
+  const handleRequestError = (error, fallbackMessage) => {
+    if (error.response?.status === 401) {
+      window.localStorage.removeItem('loggedBlogappUser')
+      setUser(null)
+      navigate('/login')
+      notify('session expired, please log in again', 'error')
+      return
+    }
+    notify(error.response?.data?.error || fallbackMessage, 'error')
+  }
+
+  const handleLogin = async (username, password) => {
+    let loggedUser
 
     try {
-      const loggedUser = await loginService.login({ username, password })
-      window.localStorage.setItem(
-        'loggedBlogappUser',
-        JSON.stringify(loggedUser)
-      )
-      blogService.setToken(loggedUser.token)
-      setUser(loggedUser)
-      setUsername('')
-      setPassword('')
+      loggedUser = await loginService.login({ username, password })
     } catch {
       notify('wrong username or password', 'error')
+      return
     }
+
+    window.localStorage.setItem(
+      'loggedBlogappUser',
+      JSON.stringify(loggedUser)
+    )
+    setUser(loggedUser)
+    navigate('/')
   }
 
   const handleLogout = () => {
     window.localStorage.removeItem('loggedBlogappUser')
-    blogService.setToken(null)
     setUser(null)
+    navigate('/')
   }
-
 
   const addBlog = async (blogObject) => {
     try {
       const returnedBlog = await blogService.create(blogObject)
-      setBlogs(blogs.concat(returnedBlog))
-      blogFormRef.current.toggleVisibility()
+      setBlogs((current) => current.concat(returnedBlog))
+      navigate('/')
       notify(
         `a new blog ${returnedBlog.title} by ${returnedBlog.author} added`
       )
     } catch (error) {
-      notify(error.response?.data?.error || 'failed to add blog', 'error')
+      handleRequestError(error, 'failed to add blog')
     }
   }
+
   const likeBlog = async (blog) => {
     try {
       const updatedBlog = await blogService.update(blog.id, {
@@ -92,6 +110,7 @@ const App = () => {
       notify(error.response?.data?.error || 'failed to like blog', 'error')
     }
   }
+
   const deleteBlog = async (blog) => {
     if (!window.confirm(`Remove blog ${blog.title} by ${blog.author}`)) {
       return
@@ -100,63 +119,62 @@ const App = () => {
     try {
       await blogService.remove(blog.id)
       setBlogs((current) => current.filter((b) => b.id !== blog.id))
+      navigate('/')
       notify(`blog ${blog.title} removed`)
     } catch (error) {
-      notify(error.response?.data?.error || 'failed to remove blog', 'error')
+      handleRequestError(error, 'failed to remove blog')
     }
   }
+
   const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
-  if (user === null) {
-    return (
-      <div>
-        <h2>Log in to application</h2>
-        <Notification message={message} type={messageType} />
-        <form onSubmit={handleLogin}>
-          <div>
-            username
-            <input
-              type="text"
-              value={username}
-              name="Username"
-              onChange={({ target }) => setUsername(target.value)}
-            />
-          </div>
-          <div>
-            password
-            <input
-              type="password"
-              value={password}
-              name="Password"
-              onChange={({ target }) => setPassword(target.value)}
-            />
-          </div>
-          <button type="submit">login</button>
-        </form>
-      </div>
-    )
-  }
 
   return (
     <div>
-      <h2>blogs</h2>
+      <Navigation user={user} handleLogout={handleLogout} />
       <Notification message={message} type={messageType} />
-      <p>
-        {user.name} logged in <button onClick={handleLogout}>logout</button>
-      </p>
 
-      <Togglable buttonLabel="create new blog" ref={blogFormRef}>
-        <BlogForm createBlog={addBlog} />
-      </Togglable>
-
-      {sortedBlogs.map((blog) => (
-        <Blog
-          key={blog.id}
-          blog={blog}
-          likeBlog={likeBlog}
-          deleteBlog={deleteBlog}
-          user={user}
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <div>
+              <h2>blogs</h2>
+              <BlogList blogs={sortedBlogs} />
+            </div>
+          }
         />
-      ))}
+        <Route
+          path="/blogs/:id"
+          element={
+            <Blog
+              blog={blog}
+              user={user}
+              likeBlog={likeBlog}
+              deleteBlog={deleteBlog}
+            />
+          }
+        />
+        <Route
+          path="/create"
+          element={
+            user ? (
+              <BlogForm createBlog={addBlog} />
+            ) : (
+              <Navigate replace to="/login" />
+            )
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate replace to="/" />
+            ) : (
+              <LoginForm login={handleLogin} />
+            )
+          }
+        />
+      </Routes>
     </div>
   )
 }

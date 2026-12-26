@@ -1,4 +1,4 @@
-import { test, expect, vi } from 'vitest'
+import { test, expect, describe, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Blog from './Blog'
@@ -12,62 +12,72 @@ const blog = {
   user: { username: 'root', name: 'Superuser' },
 }
 
-const loggedInUser = { username: 'root', name: 'Superuser' }
+const creator = { username: 'root', name: 'Superuser' }
+const otherUser = { username: 'other', name: 'Other User' }
 
-test('renders title and author, but not url or likes by default', () => {
-  const { container } = render(
-    <Blog
-      blog={blog}
-      user={loggedInUser}
-      likeBlog={() => {}}
-      deleteBlog={() => {}}
-    />
-  )
-
-  const summary = container.querySelector('.blog-summary')
-  expect(summary).toHaveTextContent('React patterns')
-  expect(summary).toHaveTextContent('Michael Chan')
-
-  expect(container.querySelector('.blog-details')).toBeNull()
-  expect(screen.queryByText(blog.url)).toBeNull()
-  expect(screen.queryByText(/likes/)).toBeNull()
-})
-
-test('shows url and likes after the view button is clicked', async () => {
-  const user = userEvent.setup()
-  const { container } = render(
-    <Blog
-      blog={blog}
-      user={loggedInUser}
-      likeBlog={() => {}}
-      deleteBlog={() => {}}
-    />
-  )
-
-  await user.click(screen.getByText('view'))
-
-  const details = container.querySelector('.blog-details')
-  expect(details).toHaveTextContent(blog.url)
-  expect(details).toHaveTextContent(`likes ${blog.likes}`)
-})
-
-test('calls the like handler twice when like is clicked twice', async () => {
-  const user = userEvent.setup()
-  const mockLikeHandler = vi.fn()
+const renderBlog = (loggedInUser, likeBlog = () => {}, deleteBlog = () => {}) =>
   render(
     <Blog
       blog={blog}
       user={loggedInUser}
-      likeBlog={mockLikeHandler}
-      deleteBlog={() => {}}
+      likeBlog={likeBlog}
+      deleteBlog={deleteBlog}
     />
   )
 
-  await user.click(screen.getByText('view'))
+describe('when the user is not logged in', () => {
+  test('shows the blog information and likes, but no buttons', () => {
+    renderBlog(null)
 
-  const likeButton = screen.getByText('like')
-  await user.click(likeButton)
-  await user.click(likeButton)
+    expect(screen.getByRole('heading')).toHaveTextContent(
+      'React patterns Michael Chan'
+    )
+    expect(screen.getByRole('link', { name: blog.url })).toBeInTheDocument()
+    expect(screen.getByText('7 likes')).toBeInTheDocument()
+    expect(screen.getByText('added by Superuser')).toBeInTheDocument()
 
-  expect(mockLikeHandler).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+describe('when the user is logged in but did not add the blog', () => {
+  test('shows only the like button', () => {
+    renderBlog(otherUser)
+
+    expect(screen.getByRole('button', { name: 'like' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'remove' })).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  test('calls the like handler twice when like is clicked twice', async () => {
+    const user = userEvent.setup()
+    const mockLikeHandler = vi.fn()
+    renderBlog(otherUser, mockLikeHandler)
+
+    const likeButton = screen.getByRole('button', { name: 'like' })
+    await user.click(likeButton)
+    await user.click(likeButton)
+
+    expect(mockLikeHandler).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('when the user added the blog', () => {
+  test('shows both the like and the remove buttons', () => {
+    renderBlog(creator)
+
+    expect(screen.getByRole('button', { name: 'like' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'remove' })).toBeInTheDocument()
+  })
+
+  test('calls the delete handler with the blog when remove is clicked', async () => {
+    const user = userEvent.setup()
+    const mockDeleteHandler = vi.fn()
+    renderBlog(creator, () => {}, mockDeleteHandler)
+
+    await user.click(screen.getByRole('button', { name: 'remove' }))
+
+    expect(mockDeleteHandler).toHaveBeenCalledTimes(1)
+    expect(mockDeleteHandler).toHaveBeenCalledWith(blog)
+  })
 })
