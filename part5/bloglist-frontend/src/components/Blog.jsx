@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { Paper, Typography, Button, Link, Stack } from '@mui/material'
 
 const Blog = ({ blog, likeBlog, deleteBlog, user }) => {
   if (!blog) {
@@ -8,20 +9,38 @@ const Blog = ({ blog, likeBlog, deleteBlog, user }) => {
   const isOwner = Boolean(user) && blog.user?.username === user.username
 
   return (
-    <div className="blog">
-      <h2>
-        {blog.title} {blog.author}
-      </h2>
-      <div>
-        <a href={blog.url}>{blog.url}</a>
-      </div>
-      <div>
-        {blog.likes} likes{' '}
-        {user && <button onClick={() => likeBlog(blog)}>like</button>}
-      </div>
-      <div>added by {blog.user?.name}</div>
-      {isOwner && <button onClick={() => deleteBlog(blog)}>remove</button>}
-    </div>
+    <Paper elevation={3} sx={{ p: 3, maxWidth: 600 }}>
+      <Typography variant="h5" component="h2">
+        {blog.title}
+      </Typography>
+      <Typography color="text.secondary" gutterBottom>
+        by {blog.author}
+      </Typography>
+      <Link href={blog.url}>{blog.url}</Link>
+      <Typography sx={{ mt: 1 }}>Added by {blog.user?.name}</Typography>
+      <Stack direction="row" spacing={2} alignItems="center" sx={{ mt: 2 }}>
+        <Typography>{blog.likes} likes</Typography>
+        {user && (
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => likeBlog(blog)}
+          >
+            like
+          </Button>
+        )}
+        {isOwner && (
+          <Button
+            variant="outlined"
+            size="small"
+            color="error"
+            onClick={() => deleteBlog(blog)}
+          >
+            remove
+          </Button>
+        )}
+      </Stack>
+    </Paper>
   )
 }
 

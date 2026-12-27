@@ -18,8 +18,7 @@ describe("Blog app", () => {
   describe("Login", () => {
     test("succeeds with correct credentials", async ({ page }) => {
       await loginWith(page, "testuser", "salainen");
-
-      await expect(page.getByText("Test User logged in")).toBeVisible();
+      await expect(page.getByRole("button", { name: "logout" })).toBeVisible();
     });
 
     test("fails with wrong credentials", async ({ page }) => {
@@ -28,7 +27,9 @@ describe("Blog app", () => {
       await expect(page.locator(".error")).toContainText(
         "wrong username or password",
       );
-      await expect(page.getByText("Test User logged in")).not.toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "logout" }),
+      ).not.toBeVisible();
       await expect(page.getByText("Log in to application")).toBeVisible();
     });
   });
@@ -36,7 +37,7 @@ describe("Blog app", () => {
   describe("When logged in", () => {
     beforeEach(async ({ page }) => {
       await loginWith(page, "testuser", "salainen");
-      await expect(page.getByText("Test User logged in")).toBeVisible();
+      await expect(page.getByRole("button", { name: "logout" })).toBeVisible();
     });
 
     test("a logged-in user can create a blog", async ({ page }) => {

@@ -29,12 +29,11 @@ describe('when the user is not logged in', () => {
   test('shows the blog information and likes, but no buttons', () => {
     renderBlog(null)
 
-    expect(screen.getByRole('heading')).toHaveTextContent(
-      'React patterns Michael Chan'
-    )
+    expect(screen.getByRole('heading')).toHaveTextContent('React patterns')
+    expect(screen.getByText('by Michael Chan')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: blog.url })).toBeInTheDocument()
     expect(screen.getByText('7 likes')).toBeInTheDocument()
-    expect(screen.getByText('added by Superuser')).toBeInTheDocument()
+    expect(screen.getByText('Added by Superuser')).toBeInTheDocument()
 
     expect(screen.queryByRole('button')).toBeNull()
   })

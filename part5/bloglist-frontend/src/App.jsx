@@ -14,6 +14,7 @@ import Navigation from './components/Navigation'
 import Notification from './components/Notification'
 import blogService from './services/blogs'
 import loginService from './services/login'
+import { Container, Box } from '@mui/material'
 
 const App = () => {
   const [blogs, setBlogs] = useState([])
@@ -129,53 +130,55 @@ const App = () => {
   const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
 
   return (
-    <div>
+    <Container>
       <Navigation user={user} handleLogout={handleLogout} />
       <Notification message={message} type={messageType} />
 
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <div>
-              <h2>blogs</h2>
-              <BlogList blogs={sortedBlogs} />
-            </div>
-          }
-        />
-        <Route
-          path="/blogs/:id"
-          element={
-            <Blog
-              blog={blog}
-              user={user}
-              likeBlog={likeBlog}
-              deleteBlog={deleteBlog}
-            />
-          }
-        />
-        <Route
-          path="/create"
-          element={
-            user ? (
-              <BlogForm createBlog={addBlog} />
-            ) : (
-              <Navigate replace to="/login" />
-            )
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            user ? (
-              <Navigate replace to="/" />
-            ) : (
-              <LoginForm login={handleLogin} />
-            )
-          }
-        />
-      </Routes>
-    </div>
+      <Box sx={{ mt: 2 }}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <div>
+                <h2>blogs</h2>
+                <BlogList blogs={sortedBlogs} />
+              </div>
+            }
+          />
+          <Route
+            path="/blogs/:id"
+            element={
+              <Blog
+                blog={blog}
+                user={user}
+                likeBlog={likeBlog}
+                deleteBlog={deleteBlog}
+              />
+            }
+          />
+          <Route
+            path="/create"
+            element={
+              user ? (
+                <BlogForm createBlog={addBlog} />
+              ) : (
+                <Navigate replace to="/login" />
+              )
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              user ? (
+                <Navigate replace to="/" />
+              ) : (
+                <LoginForm login={handleLogin} />
+              )
+            }
+          />
+        </Routes>
+      </Box>
+    </Container>
   )
 }
 

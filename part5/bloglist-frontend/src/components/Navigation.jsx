@@ -1,30 +1,36 @@
 import { Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
+import { AppBar, Toolbar, Button, Typography } from '@mui/material'
 
 const Navigation = ({ user, handleLogout }) => {
-  const navStyle = {
-    background: 'lightgrey',
-    padding: 5,
-    marginBottom: 10,
-  }
-
-  const padding = { paddingRight: 10 }
-
   return (
-    <nav style={navStyle}>
-      <Link style={padding} to="/">blogs</Link>
-      {user ? (
-        <>
-          <Link style={padding} to="/create">create new blog</Link>
-          <span>
-            {user.name} logged in{' '}
-            <button onClick={handleLogout}>logout</button>
-          </span>
-        </>
-      ) : (
-        <Link style={padding} to="/login">login</Link>
-      )}
-    </nav>
+    <AppBar position="static">
+      <Toolbar>
+        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+          Blog App
+        </Typography>
+        <Button color="inherit" component={Link} to="/">
+          blogs
+        </Button>
+        {user ? (
+          <>
+            <Button color="inherit" component={Link} to="/create">
+              New Blog
+            </Button>
+            {/* <Typography component="span" sx={{ mx: 2 }}>
+              {user.name} logged in
+            </Typography> */}
+            <Button color="inherit" onClick={handleLogout}>
+              logout
+            </Button>
+          </>
+        ) : (
+          <Button color="inherit" component={Link} to="/login">
+            login
+          </Button>
+        )}
+      </Toolbar>
+    </AppBar>
   )
 }
 

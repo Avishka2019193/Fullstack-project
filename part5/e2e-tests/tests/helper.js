@@ -8,7 +8,7 @@ const loginWith = async (page, username, password) => {
 };
 
 const createBlog = async (page, { title, author, url }) => {
-  await page.getByRole("link", { name: "create new" }).click();
+  await page.getByRole("link", { name: "new blog" }).click();
   await page.locator('input[name="Title"]').fill(title);
   await page.locator('input[name="Author"]').fill(author);
   await page.locator('input[name="Url"]').fill(url);
